@@ -1,21 +1,4 @@
-<div align="center">
 
-```text
- ┌─────────────────────────────────────────────────────────────────┐
- │  ~/money-tracker-il $ neofetch                                  │
- │                                                                 │
- │       .--.         money-tracker-il@localhost                   │
- │      |o_o |        ───────────────────────────────              │
- │      |:_/ |        Version   1.0.0                              │
- │     //   \ \       Runtime   Node.js ≥ 22  (node:sqlite)        │
- │    (|     | )      Vault     AES-256-GCM  ·  Scrypt KDF         │
- │   /'\_   _/`\      Sources   Banks · Credit · Gemel · Pension   │
- │   \___)=(___/      Deploy    Docker · GHCR · SSH                │
- │                    Mode      Local-First  ·  Zero-Knowledge     │
- │                                                                 │
- │  ~/money-tracker-il $ █                                         │
- └─────────────────────────────────────────────────────────────────┘
-```
 
 # Money Tracker IL
 

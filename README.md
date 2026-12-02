@@ -1,5 +1,8 @@
 # Money Tracker IL (מעקב הוצאות והכנסות למשפחה)
 
+[![CI](https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml/badge.svg)](https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml)
+[![CD](https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml/badge.svg)](https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml)
+
 מערכת Local-First מאובטחת לניהול פיננסי אישי ומשפחתי: איסוף, סנכרון וניתוח נתונים מכל חשבונות הבנק, כרטיסי האשראי, קופות הגמל, הפנסיה ותוכניות החיסכון בישראל.
 
 📖 **למדריך המשתמש המקיף צעד-אחר-צעד**: [GUIDE.md](./GUIDE.md)
@@ -20,7 +23,7 @@
 
 ### שרת וניתוב
 - `src/server.js` – שרת HTTP, הגשת קבצי ממשק המשתמש (`public/`) ואתחול המערכת.
-- `src/routes/apiRouter.js` ו-`src/routes/httpHelpers.js` – ניתוב בקשות ה-API ועזרי HTTP.
+- `src/routes/apiRouter.js` ו-`src/routes/httpHelpers.js` – ניתוב בקשות ה-API, בדיקת תקינות (`/api/health`) ועזרי HTTP.
 
 ### מסד נתונים ואבטחה
 - `src/db/database.js` – ניהול מסד הנתונים (`node:sqlite`) ושמירת הכספת המוצפנת.
@@ -50,8 +53,11 @@
 הפעלת המערכת בקונטיינר הכולל את כל תלויות הדפדפן (`Chromium`) עבור משיכת נתונים אוטומטית:
 
 ```bash
-# בנייה והרצת הקונטיינר ברקע
+# בנייה או הפעלת הקונטיינר ברקע
 docker compose up -d
+
+# משיכת התמונה העדכנית ביותר מ-GitHub Container Registry
+docker compose pull && docker compose up -d
 
 # צפייה בלוגים
 docker compose logs -f
@@ -74,6 +80,9 @@ docker compose down
 # התקנת תלויות
 npm install
 
+# בדיקות תחביר ואבטחת קבצים
+npm run lint
+
 # הרצת בדיקות
 npm test
 
@@ -84,3 +93,19 @@ npm start
 ```
 
 > ניתן לשנות את פורט השרת באמצעות משתנה הסביבה `PORT` (ברירת מחדל: `3000`) ואת תיקיית הנתונים באמצעות `DATA_DIR` (ברירת מחדל: `./data`).
+
+---
+
+## ⚙️ CI/CD ואוטומציה (GitHub Actions)
+
+הריפו כולל תהליכי אינטגרציה והפצה רציפה מלאים תחת `.github/workflows/`:
+
+- **CI (`.github/workflows/ci.yml`)** – מורץ אוטומטית בכל `push` ו-`pull_request` לענף הראשי **כאשר קוד, בדיקות או הגדרות בנייה משתנים** (מתעלם משינויי תיעוד כגון `README.md` / `GUIDE.md`):
+  - אימות תחביר כל קובצי ה-JS ווידוא שאין קובצי מסד נתונים או מפתחות פרטיים ב-Git (`npm run lint`).
+  - הרצת סדרת הבדיקות המודולרית על **Node.js 22 ו-24** בתיקיית נתונים מבודדת (`npm test`).
+  - בניית תמונת ה-Docker והרצת בדיקות Smoke חיות מול `/api/health`, `/api/meta` ו-Chromium.
+- **CD (`.github/workflows/cd.yml`)** – הפצה רציפה אוטומטית **רק בעת שינוי קוד אפליקציה או הגדרות קונטיינר** (`src/`, `public/`, `package*.json`, `Dockerfile` וכו'):
+  - בנייה והעלאה של תמונת הקונטיינר ל-**GitHub Container Registry** (`ghcr.io/zivhadady/money-tracker-il:latest`) יחד עם חתימת Build Provenance.
+  - ביצירת תגית גרסה (`git tag v1.1.0 && git push origin v1.1.0`) מופק אוטומטית **GitHub Release** מתועד עם תגיות SemVer מתאימות ב-GHCR.
+  - תמיכה מובנית בפריסה אוטומטית לשרת עצמאי ב-SSH: הגדירו Variable בשם `ENABLE_SSH_DEPLOY=true` בסביבת `production` יחד עם הסודות `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (ואופציונלית `DEPLOY_PORT`, `DEPLOY_PATH`, `GHCR_READ_TOKEN`).
+- **Dependabot (`.github/dependabot.yml`)** – בדיקה שבועית של עדכונים ל-`israeli-bank-scrapers`, תמונת הבסיס של Docker ו-GitHub Actions.

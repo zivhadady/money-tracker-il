@@ -4,13 +4,23 @@ bin
 
 # Ignore any private personal data, profiles, and databases
 data/*.db
+data/*.db-shm
+data/*.db-wal
 data/*.db.enc
 data/browser_profiles
 data/.*.key
 data/*.key
 
-# Git and logs
+# Ignore CI/CD, tests, dev scripts, git, and logs from production image
 .git
+.github
+.agents
+.agent
+test
+scripts
+*.md
 *.log
 npm-debug.log*
 .DS_Store
+.env
+.env.*

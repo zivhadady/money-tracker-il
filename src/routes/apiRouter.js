@@ -1,4 +1,5 @@
 const { sendJson, readJsonBody } = require('./httpHelpers');
+const pkg = require('../../package.json');
 const vaultService = require('../services/vaultService');
 const dashboardService = require('../services/dashboardService');
 const transactionService = require('../services/transactionService');
@@ -10,195 +11,162 @@ const { otpCoordinator } = require('../services/otpCoordinator');
 const { searchOfficialFunds } = require('../services/gemelNetApiService');
 const { seedDemoData, clearDemoData } = require('../db/seedService');
 
-async function handleApi(req, res, parsedUrl) {
-  const pathname = parsedUrl.pathname;
-  const method = req.method;
-
-  // 1. Vault Management Endpoints (Can be accessed even when vault is locked)
-  if (pathname === '/api/vault/status' && method === 'GET') {
-    return sendJson(res, 200, vaultService.getVaultStatus());
+/**
+ * Pick a set of query-string params as a plain object (missing -> '').
+ * `defaults` overrides the empty-string fallback for specific keys.
+ */
+function pickQuery(searchParams, keys, defaults = {}) {
+  const out = {};
+  for (const key of keys) {
+    out[key] = searchParams.get(key) || defaults[key] || '';
   }
+  return out;
+}
 
-  if (pathname === '/api/vault/setup' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = vaultService.setupVault(body.password);
-    return sendJson(res, 200, result);
-  }
+/**
+ * Route table. Each handler receives a context object:
+ *   { req, res, url, params, body() }
+ * and returns either a payload (sent as 200) or `{ status, payload }`.
+ * `:name` segments in the path are captured into `params` (numeric ids as Number).
+ */
+const routes = [
+  // Health & vault (reachable while the vault is locked)
+  ['GET', '/api/health', () => ({
+    status: 'ok',
+    service: pkg.name,
+    version: pkg.version,
+    uptimeSeconds: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+    vault: vaultService.getVaultStatus()
+  })],
+  ['GET', '/api/vault/status', () => vaultService.getVaultStatus()],
+  ['POST', '/api/vault/setup', async ({ body }) => vaultService.setupVault((await body()).password)],
+  ['POST', '/api/vault/unlock', async ({ body }) => vaultService.unlockVault((await body()).password)],
+  ['POST', '/api/vault/lock', () => vaultService.lockCurrentVault()],
 
-  if (pathname === '/api/vault/unlock' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = vaultService.unlockVault(body.password);
-    return sendJson(res, 200, result);
-  }
+  // Metadata & dashboard
+  ['GET', '/api/meta', () => accountService.getMeta()],
+  ['GET', '/api/dashboard', ({ url }) => dashboardService.getDashboardAnalytics(
+    pickQuery(url.searchParams, ['month', 'accountId', 'memberId', 'accountType'])
+  )],
 
-  if (pathname === '/api/vault/lock' && method === 'POST') {
-    const result = vaultService.lockCurrentVault();
-    return sendJson(res, 200, result);
-  }
+  // Transactions
+  ['GET', '/api/transactions', ({ url }) => transactionService.listTransactions(
+    pickQuery(url.searchParams, ['month', 'accountId', 'memberId', 'categoryId', 'flowType', 'search', 'limit'], { limit: 500 })
+  )],
+  ['POST', '/api/transactions', async ({ body }) => created(transactionService.createTransaction(await body()))],
+  ['PATCH', '/api/transactions/:id', async ({ params, body }) =>
+    transactionService.updateTransactionCategory(params.id, await body())],
+  ['DELETE', '/api/transactions/:id', ({ params }) => transactionService.deleteTransaction(params.id)],
 
-  // 2. Metadata & Dashboard
-  if (pathname === '/api/meta' && method === 'GET') {
-    const meta = accountService.getMeta();
-    return sendJson(res, 200, meta);
-  }
-
-  if (pathname === '/api/dashboard' && method === 'GET') {
-    const data = dashboardService.getDashboardAnalytics({
-      month: parsedUrl.searchParams.get('month') || '',
-      accountId: parsedUrl.searchParams.get('accountId') || '',
-      memberId: parsedUrl.searchParams.get('memberId') || '',
-      accountType: parsedUrl.searchParams.get('accountType') || ''
-    });
-    return sendJson(res, 200, data);
-  }
-
-  // 3. Transactions
-  if (pathname === '/api/transactions' && method === 'GET') {
-    const data = transactionService.listTransactions({
-      month: parsedUrl.searchParams.get('month') || '',
-      accountId: parsedUrl.searchParams.get('accountId') || '',
-      memberId: parsedUrl.searchParams.get('memberId') || '',
-      categoryId: parsedUrl.searchParams.get('categoryId') || '',
-      flowType: parsedUrl.searchParams.get('flowType') || '',
-      search: parsedUrl.searchParams.get('search') || '',
-      limit: parsedUrl.searchParams.get('limit') || 500
-    });
-    return sendJson(res, 200, data);
-  }
-
-  if (pathname === '/api/transactions' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = transactionService.createTransaction(body);
-    return sendJson(res, 201, result);
-  }
-
-  if (pathname.startsWith('/api/transactions/') && method === 'PATCH') {
-    const txId = Number(pathname.split('/').pop());
-    const body = await readJsonBody(req);
-    const result = transactionService.updateTransactionCategory(txId, body);
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname.startsWith('/api/transactions/') && method === 'DELETE') {
-    const txId = Number(pathname.split('/').pop());
-    const result = transactionService.deleteTransaction(txId);
-    return sendJson(res, 200, result);
-  }
-
-  // 4. Accounts & Sync
-  if (pathname === '/api/accounts' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = accountService.createAccount(body);
-    return sendJson(res, 201, result);
-  }
-
-  if (pathname.startsWith('/api/accounts/') && method === 'PATCH') {
-    const accId = Number(pathname.split('/').pop());
-    const body = await readJsonBody(req);
-    const result = accountService.updateAccount(accId, body);
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname.startsWith('/api/accounts/') && method === 'DELETE') {
-    const accId = Number(pathname.split('/').pop());
-    const result = accountService.deleteAccount(accId);
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname === '/api/accounts/sync' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = await accountService.syncAccounts({
-      accountId: body.accountId,
-      monthsBack: body.monthsBack,
-      showBrowser: body.showBrowser
-    });
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname === '/api/accounts/import' && method === 'POST') {
-    const body = await readJsonBody(req);
-    if (!body.accountId || !body.content) {
-      return sendJson(res, 400, { error: 'חסר מזהה חשבון או תוכן קובץ' });
+  // Accounts, sync & import
+  ['POST', '/api/accounts', async ({ body }) => created(accountService.createAccount(await body()))],
+  ['PATCH', '/api/accounts/:id', async ({ params, body }) => accountService.updateAccount(params.id, await body())],
+  ['DELETE', '/api/accounts/:id', ({ params }) => accountService.deleteAccount(params.id)],
+  ['POST', '/api/accounts/sync', async ({ body }) => {
+    const { accountId, monthsBack, showBrowser } = await body();
+    return accountService.syncAccounts({ accountId, monthsBack, showBrowser });
+  }],
+  ['POST', '/api/accounts/import', async ({ body }) => {
+    const data = await body();
+    if (!data.accountId || !data.content) {
+      return { status: 400, payload: { error: 'חסר מזהה חשבון או תוכן קובץ' } };
     }
     const result = parseAndImportStatement({
-      accountId: Number(body.accountId),
-      content: String(body.content),
-      defaultIsExpenseForCreditCard: body.defaultIsExpenseForCreditCard !== false
+      accountId: Number(data.accountId),
+      content: String(data.content),
+      defaultIsExpenseForCreditCard: data.defaultIsExpenseForCreditCard !== false
     });
-    return sendJson(res, 200, {
+    return {
       ...result,
       message: `יובאו בהצלחה ${result.importedCount} תנועות חדשות (${result.skippedDuplicates} כפילויות דולגו אוטומטית)`
-    });
-  }
+    };
+  }],
 
-  // 5. OTP for 2FA
-  if (pathname === '/api/otp/pending' && method === 'GET') {
-    return sendJson(res, 200, { pending: otpCoordinator.getPendingList() });
-  }
-
-  if (pathname === '/api/otp/submit' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const ok = otpCoordinator.submitOtp(body.accountId, body.code);
-    if (!ok) {
-      return sendJson(res, 400, { error: 'לא נמצאה בקשת OTP ממתינה לחשבון זה' });
+  // OTP for 2FA
+  ['GET', '/api/otp/pending', () => ({ pending: otpCoordinator.getPendingList() })],
+  ['POST', '/api/otp/submit', async ({ body }) => {
+    const { accountId, code } = await body();
+    if (!otpCoordinator.submitOtp(accountId, code)) {
+      return { status: 400, payload: { error: 'לא נמצאה בקשת OTP ממתינה לחשבון זה' } };
     }
-    return sendJson(res, 200, { submitted: true, message: 'קוד האימות נשלח לבנק! ממשיך במשיכת הנתונים...' });
+    return { submitted: true, message: 'קוד האימות נשלח לבנק! ממשיך במשיכת הנתונים...' };
+  }],
+
+  // Provident / pension funds search
+  ['GET', '/api/funds/search', async ({ url }) => ({
+    funds: await searchOfficialFunds(url.searchParams.get('q') || '', 20)
+  })],
+
+  // Household members
+  ['POST', '/api/members', async ({ body }) => created(memberService.createMember(await body()))],
+
+  // Budgets & savings goals
+  ['GET', '/api/budgets', ({ url }) => budgetService.getBudgets(url.searchParams.get('month') || undefined)],
+  ['PATCH', '/api/budgets/category', async ({ body }) => {
+    const { categoryId, monthlyBudget } = await body();
+    return budgetService.updateCategoryBudget(categoryId, monthlyBudget);
+  }],
+  ['POST', '/api/budgets/goals', async ({ body }) => created(budgetService.createSavingsGoal(await body()))],
+  ['PATCH', '/api/budgets/goals/:id', async ({ params, body }) => budgetService.updateSavingsGoal(params.id, await body())],
+
+  // Demo data
+  ['POST', '/api/demo/seed', () => persisted(seedDemoData())],
+  ['POST', '/api/demo/clear', () => persisted(clearDemoData())]
+].map(([method, path, handler]) => compileRoute(method, path, handler));
+
+function created(payload) {
+  return { status: 201, payload };
+}
+
+function persisted(result) {
+  vaultService.persistVault();
+  return result;
+}
+
+function compileRoute(method, path, handler) {
+  const names = [];
+  const pattern = path.replace(/:(\w+)/g, (_, name) => {
+    names.push(name);
+    return '([^/]+)';
+  });
+  return { method, regex: new RegExp(`^${pattern}$`), names, handler };
+}
+
+function matchRoute(method, pathname) {
+  for (const route of routes) {
+    if (route.method !== method) continue;
+    const match = route.regex.exec(pathname);
+    if (!match) continue;
+    const params = {};
+    route.names.forEach((name, i) => {
+      params[name] = name === 'id' ? Number(match[i + 1]) : match[i + 1];
+    });
+    return { route, params };
+  }
+  return null;
+}
+
+async function handleApi(req, res, parsedUrl) {
+  const matched = matchRoute(req.method, parsedUrl.pathname);
+  if (!matched) {
+    return sendJson(res, 404, { error: 'נתיב API לא נמצא' });
   }
 
-  // 6. Provident / Pension Funds Search
-  if (pathname === '/api/funds/search' && method === 'GET') {
-    const q = parsedUrl.searchParams.get('q') || '';
-    const funds = await searchOfficialFunds(q, 20);
-    return sendJson(res, 200, { funds });
-  }
+  let cachedBody;
+  const result = await matched.route.handler({
+    req,
+    res,
+    url: parsedUrl,
+    params: matched.params,
+    body: async () => (cachedBody ??= await readJsonBody(req))
+  });
 
-  // 7. Household Members
-  if (pathname === '/api/members' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = memberService.createMember(body);
-    return sendJson(res, 201, result);
+  // Handlers return either a bare payload (200) or { status, payload }.
+  if (result && typeof result.status === 'number' && 'payload' in result) {
+    return sendJson(res, result.status, result.payload);
   }
-
-  // 8. Budgets & Savings Goals
-  if (pathname === '/api/budgets' && method === 'GET') {
-    const month = parsedUrl.searchParams.get('month') || undefined;
-    const result = budgetService.getBudgets(month);
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname === '/api/budgets/category' && method === 'PATCH') {
-    const body = await readJsonBody(req);
-    const result = budgetService.updateCategoryBudget(body.categoryId, body.monthlyBudget);
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname === '/api/budgets/goals' && method === 'POST') {
-    const body = await readJsonBody(req);
-    const result = budgetService.createSavingsGoal(body);
-    return sendJson(res, 201, result);
-  }
-
-  if (pathname.startsWith('/api/budgets/goals/') && method === 'PATCH') {
-    const goalId = Number(pathname.split('/').pop());
-    const body = await readJsonBody(req);
-    const result = budgetService.updateSavingsGoal(goalId, body);
-    return sendJson(res, 200, result);
-  }
-
-  // 9. Demo Data
-  if (pathname === '/api/demo/seed' && method === 'POST') {
-    const result = seedDemoData();
-    vaultService.persistVault();
-    return sendJson(res, 200, result);
-  }
-
-  if (pathname === '/api/demo/clear' && method === 'POST') {
-    const result = clearDemoData();
-    vaultService.persistVault();
-    return sendJson(res, 200, result);
-  }
-
-  return sendJson(res, 404, { error: 'נתיב API לא נמצא' });
+  return sendJson(res, 200, result);
 }
 
 module.exports = {

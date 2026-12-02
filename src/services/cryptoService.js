@@ -2,7 +2,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const KEY_FILE = path.join(__dirname, '../../data/.master.key');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, '../../data');
+const KEY_FILE = path.join(DATA_DIR, '.master.key');
 
 // In-memory unlocked session key (32 bytes) derived from User's Master Password
 let sessionVaultKey = null;
@@ -90,6 +91,9 @@ function decryptCredentials(encryptedStr) {
   // Try active session key first, then fallback to legacy .master.key if migrating
   const candidateKeys = [];
   if (sessionVaultKey) candidateKeys.push(sessionVaultKey);
+  if (process.env.MASTER_KEY && process.env.MASTER_KEY.length === 64) {
+    candidateKeys.push(Buffer.from(process.env.MASTER_KEY, 'hex'));
+  }
   if (fs.existsSync(KEY_FILE)) {
     const hex = fs.readFileSync(KEY_FILE, 'utf8').trim();
     if (hex.length === 64) candidateKeys.push(Buffer.from(hex, 'hex'));

@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "description": "מערכת מקומית לאיסוף וניתוח הכנסות והוצאות מכל חשבונות הבנק וכרטיסי האשראי בישראל",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
+    "lint": "node scripts/lint.js",
     "test": "node test/verify.js"
   },
   "dependencies": {

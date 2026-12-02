@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 
 LABEL org.opencontainers.image.title="Money Tracker IL" \
       org.opencontainers.image.description="Local-first personal finance tracker for Israeli banks, credit cards, and provident funds" \

@@ -1,7 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
-const puppeteer = require('../../node_modules/puppeteer');
-const { getDb, saveEncryptedVault } = require('../db/database');
+const puppeteer = require('puppeteer');
+const { getDb, saveEncryptedVault, DATA_DIR } = require('../db/database');
 const { generateTransactionHash } = require('./cryptoService');
 const { otpCoordinator } = require('./otpCoordinator');
 
@@ -25,7 +25,7 @@ async function syncGovPortalAccount({ account, credentials }) {
     throw new Error('נא להזין מספר תעודת זהות (9 ספרות) וסיסמה של מערכת ההזדהות הלאומית (Gov.il)');
   }
 
-  const profileDir = path.join(__dirname, `../../data/browser_profiles/gov_il_${nationalId}`);
+  const profileDir = path.join(DATA_DIR, `browser_profiles/gov_il_${nationalId}`);
   if (!fs.existsSync(profileDir)) {
     fs.mkdirSync(profileDir, { recursive: true });
   }

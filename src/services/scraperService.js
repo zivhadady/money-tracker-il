@@ -1,4 +1,4 @@
-const { getDb, saveEncryptedVault } = require('../db/database');
+const { getDb, saveEncryptedVault, DATA_DIR } = require('../db/database');
 const { decryptCredentials, generateTransactionHash } = require('./cryptoService');
 const { classifyTransaction } = require('./categorizerService');
 const { otpCoordinator } = require('./otpCoordinator');
@@ -447,7 +447,7 @@ async function syncAccountWithScraper(accountId, options = {}) {
 
   const path = require('node:path');
   const fs = require('node:fs');
-  const profileDir = path.join(__dirname, `../../data/browser_profiles/acc_${accountId}`);
+  const profileDir = path.join(DATA_DIR, `browser_profiles/acc_${accountId}`);
   if (!fs.existsSync(profileDir)) {
     fs.mkdirSync(profileDir, { recursive: true });
   }

@@ -1,10 +1,11 @@
 services:
   money-tracker:
+    image: ${MONEY_TRACKER_IMAGE:-ghcr.io/zivhadady/money-tracker-il:latest}
     build: .
     container_name: money-tracker-il
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     volumes:
       - ./data:/app/data
     environment:
@@ -13,3 +14,9 @@ services:
     shm_size: "512m"
     security_opt:
       - seccomp:unconfined
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

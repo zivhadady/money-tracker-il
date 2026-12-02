@@ -1,6 +1,7 @@
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const { DEFAULT_CATEGORIES } = require('../services/categorizerService');
 const {
@@ -13,9 +14,10 @@ const {
   decryptCredentials
 } = require('../services/cryptoService');
 
-const DATA_DIR = path.join(__dirname, '../../data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, '../../data');
 const LEGACY_DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'money_tracker.db');
 const ENCRYPTED_VAULT_PATH = path.join(DATA_DIR, 'money_tracker.db.enc');
+const TMP_VAULT_DIR = fs.existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir();
 
 let dbInstance = null;
 
@@ -53,8 +55,8 @@ function saveEncryptedVault() {
     saltHex = crypto.randomBytes(16).toString('hex');
   }
 
-  // Export in-memory DB to a temporary file inside /dev/shm (RAM disk) to get raw SQLite bytes without touching disk
-  const ramTmpPath = `/dev/shm/.mt_vault_${process.pid}_${Date.now()}.db`;
+  // Export in-memory DB to a temporary file inside /dev/shm (or os.tmpdir) to get raw SQLite bytes
+  const ramTmpPath = path.join(TMP_VAULT_DIR, `.mt_vault_${process.pid}_${Date.now()}.db`);
   const escapedPath = ramTmpPath.replace(/'/g, "''");
   try {
     dbInstance.exec(`VACUUM INTO '${escapedPath}';`);
@@ -119,7 +121,7 @@ function setupVaultPassword(password) {
   }
 
   // Export currentDb into an in-memory SQLite instance if it was backed by a plaintext file
-  const ramTmpPath = `/dev/shm/.mt_setup_${process.pid}_${Date.now()}.db`;
+  const ramTmpPath = path.join(TMP_VAULT_DIR, `.mt_setup_${process.pid}_${Date.now()}.db`);
   const escapedPath = ramTmpPath.replace(/'/g, "''");
   try {
     currentDb.exec(`VACUUM INTO '${escapedPath}';`);
@@ -185,7 +187,7 @@ function unlockVaultWithPassword(password) {
     throw new Error('סיסמה שגויה! לא ניתן לפענח את מסד הנתונים המוצפן.');
   }
 
-  const ramTmpPath = `/dev/shm/.mt_unlock_${process.pid}_${Date.now()}.db`;
+  const ramTmpPath = path.join(TMP_VAULT_DIR, `.mt_unlock_${process.pid}_${Date.now()}.db`);
   const escapedPath = ramTmpPath.replace(/'/g, "''");
   try {
     fs.writeFileSync(ramTmpPath, sqliteBytes, { mode: 0o600 });
@@ -377,5 +379,6 @@ module.exports = {
   unlockVaultWithPassword,
   lockVault,
   saveEncryptedVault,
+  DATA_DIR,
   ENCRYPTED_VAULT_PATH
 };

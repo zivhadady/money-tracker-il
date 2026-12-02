@@ -1,0 +1,37 @@
+version: 2
+updates:
+  # Keep Israeli bank scrapers & Node dependencies up to date
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "08:00"
+      timezone: "Asia/Jerusalem"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+
+  # Keep Docker base image (node:22-bookworm-slim) patched
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "08:00"
+      timezone: "Asia/Jerusalem"
+    open-pull-requests-limit: 2
+    labels:
+      - "docker"
+
+  # Keep GitHub Actions pinned versions updated
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "08:00"
+      timezone: "Asia/Jerusalem"
+    open-pull-requests-limit: 5
+    labels:
+      - "ci-cd"

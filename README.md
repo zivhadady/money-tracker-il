@@ -10,7 +10,7 @@
  │     //   \ \       Runtime   Node.js ≥ 22  (node:sqlite)        │
  │    (|     | )      Vault     AES-256-GCM  ·  Scrypt KDF         │
  │   /'\_   _/`\      Sources   Banks · Credit · Gemel · Pension   │
- │   \___)=(___/      Deploy    Docker · GHCR · SSH                │
+ │   \___)=(___/      Runs on   localhost · Docker or Node         │
  │                    Mode      Local-First  ·  Zero-Knowledge     │
  │                                                                 │
  │  ~/money-tracker-il $ █                                         │
@@ -23,9 +23,8 @@
 
 <p align="center">
   <a href="https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml"><img alt="CD / Release" src="https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/zivhadady/money-tracker-il/pkgs/container/money-tracker-il"><img alt="Image: GHCR" src="https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white"></a>
-  <img alt="Images: provenance attested" src="https://img.shields.io/badge/images-provenance%20attested-success">
+  <img alt="Runs locally" src="https://img.shields.io/badge/runs-100%25%20local-success">
+  <img alt="Docker: build locally" src="https://img.shields.io/badge/docker-build%20locally-2496ED?logo=docker&logoColor=white">
 </p>
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)
@@ -36,7 +35,7 @@
 [📸 צילומי מסך](#-סיור-במערכת) ·
 [📖 מדריך משתמש](./GUIDE.md) ·
 [🏗️ ארכיטקטורה](#️-ארכיטקטורה-מודולרית) ·
-[⚙️ CI/CD](#️-cicd-ואוטומציה-github-actions)
+[⚙️ CI](#️-ci-ואוטומציה-github-actions)
 
 </div>
 
@@ -188,11 +187,11 @@ money-tracker-il/
 הפעלת המערכת בקונטיינר הכולל את כל תלויות הדפדפן (`Chromium`) עבור משיכת נתונים אוטומטית:
 
 ```bash
-# בנייה או הפעלת הקונטיינר ברקע
-docker compose up -d
+# בניית התמונה מהקוד המקומי והפעלת הקונטיינר ברקע
+docker compose up -d --build
 
-# משיכת התמונה העדכנית ביותר מ-GitHub Container Registry
-docker compose pull && docker compose up -d
+# עדכון לגרסה חדשה: משיכת הקוד העדכני ובנייה מחדש
+git pull && docker compose up -d --build
 
 # צפייה בלוגים
 docker compose logs -f
@@ -204,6 +203,9 @@ docker compose down
 המערכת זמינה בדפדפן בכתובת: **http://localhost:3000**
 
 הנתונים נשמרים באופן קבוע בתיקיית `data/` במחשב המארח.
+
+> [!IMPORTANT]
+> המערכת רצה **רק מקומית במחשב שלך**. אין פריסה לענן, לשרת חיצוני או ל-Container Registry; הקוד מופץ אך ורק דרך ריפו ה-GitHub, וכל משתמש בונה ומריץ אותו אצלו.
 
 ---
 
@@ -234,24 +236,18 @@ npm start
 
 ---
 
-## ⚙️ CI/CD ואוטומציה (GitHub Actions)
+## ⚙️ CI ואוטומציה (GitHub Actions)
 
-הריפו כולל תהליכי אינטגרציה והפצה רציפה מלאים תחת `.github/workflows/`:
+הריפו כולל תהליך אינטגרציה רציפה (CI) תחת `.github/workflows/`. אין שלב הפצה (CD): הקוד נמצא בריפו, וההרצה מקומית בלבד.
 
 ```text
   push / PR ──► CI ──► lint ──► test (Node 22, 24) ──► docker build ──► smoke tests
-                                                                            │
-  main / tag ─► CD ──► build & push ghcr.io ──► provenance ──► release ──► SSH deploy (optional)
 ```
 
 - **CI (`.github/workflows/ci.yml`)** – מורץ אוטומטית בכל `push` ו-`pull_request` לענף הראשי **כאשר קוד, בדיקות או הגדרות בנייה משתנים** (מתעלם משינויי תיעוד כגון `README.md` / `GUIDE.md`):
   - אימות תחביר כל קובצי ה-JS ווידוא שאין קובצי מסד נתונים או מפתחות פרטיים ב-Git (`npm run lint`).
   - הרצת סדרת הבדיקות המודולרית על **Node.js 22 ו-24** בתיקיית נתונים מבודדת (`npm test`).
   - בניית תמונת ה-Docker והרצת בדיקות Smoke חיות מול `/api/health`, `/api/meta` ו-Chromium.
-- **CD (`.github/workflows/cd.yml`)** – הפצה רציפה אוטומטית **רק בעת שינוי קוד אפליקציה או הגדרות קונטיינר** (`src/`, `public/`, `package*.json`, `Dockerfile` וכו'):
-  - בנייה והעלאה של תמונת הקונטיינר ל-**GitHub Container Registry** (`ghcr.io/zivhadady/money-tracker-il:latest`) יחד עם חתימת Build Provenance.
-  - ביצירת תגית גרסה (`git tag v1.1.0 && git push origin v1.1.0`) מופק אוטומטית **GitHub Release** מתועד עם תגיות SemVer מתאימות ב-GHCR.
-  - תמיכה מובנית בפריסה אוטומטית לשרת עצמאי ב-SSH: הגדירו Variable בשם `ENABLE_SSH_DEPLOY=true` בסביבת `production` יחד עם הסודות `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (ואופציונלית `DEPLOY_PORT`, `DEPLOY_PATH`, `GHCR_READ_TOKEN`).
 - **Dependabot (`.github/dependabot.yml`)** – בדיקה שבועית של עדכונים ל-`israeli-bank-scrapers`, תמונת הבסיס של Docker ו-GitHub Actions.
 
 ---

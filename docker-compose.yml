@@ -1,6 +1,6 @@
 services:
   money-tracker:
-    image: ${MONEY_TRACKER_IMAGE:-ghcr.io/zivhadady/money-tracker-il:latest}
+    image: money-tracker-il:local
     build: .
     container_name: money-tracker-il
     restart: unless-stopped

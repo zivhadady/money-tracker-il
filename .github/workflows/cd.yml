@@ -134,7 +134,7 @@ jobs:
 
       - name: Generate artifact build provenance attestation
         continue-on-error: true
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ steps.image-meta.outputs.image }}
           subject-digest: ${{ steps.build-and-push.outputs.digest }}

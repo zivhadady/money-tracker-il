@@ -21,11 +21,15 @@
 
 **מעקב הוצאות והכנסות למשפחה — Local-First, מוצפן, בבעלותך המלאה**
 
-[![CI](https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml/badge.svg)](https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml)
-[![CD](https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml/badge.svg)](https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml)
+<p align="center">
+  <a href="https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zivhadady/money-tracker-il/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml"><img alt="CD / Release" src="https://github.com/zivhadady/money-tracker-il/actions/workflows/cd.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/zivhadady/money-tracker-il/pkgs/container/money-tracker-il"><img alt="Image: GHCR" src="https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white"></a>
+  <img alt="Images: provenance attested" src="https://img.shields.io/badge/images-provenance%20attested-success">
+</p>
+
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)
 ![SQLite](https://img.shields.io/badge/db-node%3Asqlite-003B57?logo=sqlite&logoColor=white)
-![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)
 ![Encryption](https://img.shields.io/badge/vault-AES--256--GCM-success)
 
 [🚀 התחלה מהירה](#-הפעלה-באמצעות-docker-מומלץ) ·

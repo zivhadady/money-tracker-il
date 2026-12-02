@@ -5,10 +5,34 @@ on:
     branches:
       - main
       - master
+    paths:
+      - "src/**"
+      - "public/**"
+      - "test/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - "start.sh"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches:
       - main
       - master
+    paths:
+      - "src/**"
+      - "public/**"
+      - "test/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - "start.sh"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 concurrency:

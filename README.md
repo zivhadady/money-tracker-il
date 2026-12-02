@@ -100,11 +100,11 @@ npm start
 
 הריפו כולל תהליכי אינטגרציה והפצה רציפה מלאים תחת `.github/workflows/`:
 
-- **CI (`.github/workflows/ci.yml`)** – מורץ אוטומטית בכל `push` ו-`pull_request` לענף הראשי:
+- **CI (`.github/workflows/ci.yml`)** – מורץ אוטומטית בכל `push` ו-`pull_request` לענף הראשי **כאשר קוד, בדיקות או הגדרות בנייה משתנים** (מתעלם משינויי תיעוד כגון `README.md` / `GUIDE.md`):
   - אימות תחביר כל קובצי ה-JS ווידוא שאין קובצי מסד נתונים או מפתחות פרטיים ב-Git (`npm run lint`).
   - הרצת סדרת הבדיקות המודולרית על **Node.js 22 ו-24** בתיקיית נתונים מבודדת (`npm test`).
   - בניית תמונת ה-Docker והרצת בדיקות Smoke חיות מול `/api/health`, `/api/meta` ו-Chromium.
-- **CD (`.github/workflows/cd.yml`)** – הפצה רציפה אוטומטית:
+- **CD (`.github/workflows/cd.yml`)** – הפצה רציפה אוטומטית **רק בעת שינוי קוד אפליקציה או הגדרות קונטיינר** (`src/`, `public/`, `package*.json`, `Dockerfile` וכו'):
   - בנייה והעלאה של תמונת הקונטיינר ל-**GitHub Container Registry** (`ghcr.io/zivhadady/money-tracker-il:latest`) יחד עם חתימת Build Provenance.
   - ביצירת תגית גרסה (`git tag v1.1.0 && git push origin v1.1.0`) מופק אוטומטית **GitHub Release** מתועד עם תגיות SemVer מתאימות ב-GHCR.
   - תמיכה מובנית בפריסה אוטומטית לשרת עצמאי ב-SSH: הגדירו Variable בשם `ENABLE_SSH_DEPLOY=true` בסביבת `production` יחד עם הסודות `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (ואופציונלית `DEPLOY_PORT`, `DEPLOY_PATH`, `GHCR_READ_TOKEN`).

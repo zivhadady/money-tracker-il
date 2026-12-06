@@ -94,7 +94,7 @@ jobs:
 
       - name: Set up QEMU (for multi-arch builds)
         if: inputs.multiarch == true || vars.ENABLE_MULTIARCH == 'true'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
